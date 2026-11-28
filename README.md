@@ -301,6 +301,17 @@ IntelliInspect/
 
 ---
 
+
+## 📓 Project Notebooks
+
+The complete development workflow is documented in the following notebooks:
+
+1. [Dataset Inspection & Preprocessing](notebooks/01_dataset_inspection.ipynb)
+2. [YOLOv8 Model Training & Evaluation](notebooks/02_yolov8_training.ipynb)
+3. [PatchCore Anomaly Detection](notebooks/03_patchcore_training.ipynb)
+
+
+
 ## 10. Installation and Local Execution
 
 ### Prerequisites
