@@ -1,11 +1,30 @@
-
 import os
 import sys
 import time
 import subprocess
-from urllib.request import urlopen
 
-# Start FastAPI backend
+# Get Render's assigned port
+port = os.environ.get("PORT", "8501")
+
+# Start Streamlit frontend FIRST
+streamlit = subprocess.Popen([
+    sys.executable,
+    "-m", "streamlit",
+    "run", "app.py",
+    "--server.address", "0.0.0.0",
+    "--server.port", port,
+    "--server.headless", "true"
+])
+
+print(f"Streamlit starting on port {port}...")
+
+# Give Streamlit time to bind to Render's port
+time.sleep(5)
+
+if streamlit.poll() is not None:
+    raise RuntimeError("Streamlit failed to start.")
+
+# Start FastAPI backend in the background
 api = subprocess.Popen([
     sys.executable,
     "-m", "uvicorn",
@@ -14,44 +33,20 @@ api = subprocess.Popen([
     "--port", "8000"
 ])
 
-streamlit = None
+print("FastAPI backend starting on port 8000...")
 
 try:
-    # Wait for backend to become ready
-    for attempt in range(180):
-        if api.poll() is not None:
-            raise RuntimeError("FastAPI startup timed out after 180 seconds.")
+    while True:
+        if streamlit.poll() is not None:
+            raise RuntimeError("Streamlit stopped unexpectedly.")
 
-        try:
-            with urlopen("http://127.0.0.1:8000/health", timeout=2):
-                print("FastAPI backend is ready!")
-                break
-        except Exception:
-            time.sleep(1)
-    else:
-        raise RuntimeError("FastAPI startup timed out.")
-
-    # Start Streamlit frontend
-    port = os.environ.get("PORT", "8501")
-
-    streamlit = subprocess.Popen([
-        sys.executable,
-        "-m", "streamlit",
-        "run", "app.py",
-        "--server.address", "0.0.0.0",
-        "--server.port", port,
-        "--server.headless", "true"
-    ])
-
-    print(f"Streamlit running on port {port}")
-
-    while streamlit.poll() is None:
         if api.poll() is not None:
             raise RuntimeError("FastAPI backend stopped unexpectedly.")
-        time.sleep(1)
+
+        time.sleep(2)
 
 finally:
-    if streamlit and streamlit.poll() is None:
+    if streamlit.poll() is None:
         streamlit.terminate()
 
     if api.poll() is None:
