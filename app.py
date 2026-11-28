@@ -1,22 +1,14 @@
 
 import streamlit as st
-import requests
 import numpy as np
 import matplotlib.pyplot as plt
 import cv2
+import tempfile
 import os
 
+from pathlib import Path
 from PIL import Image
 from matplotlib.patches import Rectangle
-
-# =====================================
-# API CONFIGURATION
-# =====================================
-
-API_URL = os.getenv(
-    "API_URL",
-    "http://127.0.0.1:8000"
-).rstrip("/")
 
 
 # =====================================
@@ -52,6 +44,17 @@ st.markdown("""
 
 
 # =====================================
+# MODEL LOADING
+# =====================================
+
+@st.cache_resource
+def load_inspection_engine():
+    from src.hybrid_inference import inspect_image, make_decision
+
+    return inspect_image, make_decision
+
+
+# =====================================
 # HEADER
 # =====================================
 
@@ -76,7 +79,7 @@ uploaded_file = st.file_uploader(
 
 
 # =====================================
-# INSPECTION FUNCTION
+# INSPECTION
 # =====================================
 
 if uploaded_file is not None:
@@ -93,35 +96,51 @@ if uploaded_file is not None:
 
     if st.button("Run Inspection", type="primary"):
 
-        with st.spinner("Running YOLO and PatchCore inspection..."):
+        temp_path = None
 
-            try:
-                response = requests.post(
-                    f"{API_URL}/inspect",
-                    files={
-                        "file": (
-                            uploaded_file.name,
-                            uploaded_file.getvalue(),
-                            uploaded_file.type
-                        )
-                    },
-                    timeout=120
+        try:
+            with st.spinner(
+                "Loading models and running YOLO + PatchCore inspection..."
+            ):
+
+                # Load cached inference functions
+                inspect_image, make_decision = load_inspection_engine()
+
+                # Save uploaded image temporarily
+                extension = Path(uploaded_file.name).suffix.lower()
+
+                with tempfile.NamedTemporaryFile(
+                    suffix=extension,
+                    delete=False
+                ) as temp_file:
+
+                    temp_file.write(uploaded_file.getvalue())
+                    temp_path = temp_file.name
+
+                # Run direct inference
+                result = inspect_image(temp_path)
+
+                decision = make_decision(
+                    result["yolo_detections"],
+                    result["anomaly_score"]
                 )
 
-                response.raise_for_status()
-                result = response.json()
+                detections = result["yolo_detections"]
+                anomaly_score = float(result["anomaly_score"])
+
+                anomaly_map = result["anomaly_map"]
+
+                # Handle tensor output if applicable
+                if hasattr(anomaly_map, "detach"):
+                    anomaly_map = anomaly_map.detach().cpu().numpy()
+
+                anomaly_map = np.asarray(anomaly_map).squeeze()
 
                 st.success("Inspection completed successfully!")
 
                 # =====================================
                 # INSPECTION SUMMARY
                 # =====================================
-
-                decision = result["decision"]
-
-                detections = result["yolo"]["detections"]
-
-                anomaly_score = result["patchcore"]["anomaly_score"]
 
                 st.divider()
                 st.subheader("Inspection Summary")
@@ -131,7 +150,7 @@ if uploaded_file is not None:
                 with col1:
                     st.metric(
                         "YOLO Detections",
-                        result["yolo"]["total_detections"]
+                        len(detections)
                     )
 
                 with col2:
@@ -165,10 +184,6 @@ if uploaded_file is not None:
                 original = np.array(image)
 
                 height, width = original.shape[:2]
-
-                anomaly_map = np.array(
-                    result["patchcore"]["anomaly_map"]
-                )
 
                 anomaly_map = cv2.resize(
                     anomaly_map,
@@ -263,15 +278,15 @@ if uploaded_file is not None:
                     f"Anomaly Score: **{anomaly_score:.4f}**"
                 )
 
-            except requests.exceptions.RequestException as error:
+        except Exception as error:
 
-                st.error(
-                    f"Could not connect to IntelliInspect API: {error}"
-                )
+            st.error(f"Inspection error: {error}")
 
-            except Exception as error:
+        finally:
 
-                st.error(f"Inspection error: {error}")
+            if temp_path and os.path.exists(temp_path):
+                os.remove(temp_path)
+
 
 else:
 

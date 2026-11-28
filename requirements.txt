@@ -1,13 +1,6 @@
-# Data Analysis
-pandas
-numpy
-matplotlib
-seaborn
-scikit-learn
 
-# Image Processing
-opencv-python
-Pillow
+# Frontend
+streamlit==1.67.0
 
 # Deep Learning
 torch
@@ -15,16 +8,10 @@ torchvision
 anomalib==2.7.1
 ultralytics==8.4.220
 
-# Backend
-fastapi==0.165.0
-uvicorn[standard]
-python-multipart
+# Image Processing
+numpy
+opencv-python-headless
+Pillow
 
-# Frontend
-streamlit==1.67.0
-requests
-
-# Notebook
-jupyter
-ipykernel
-tqdm
+# Visualization
+matplotlib
