@@ -1,9 +1,16 @@
 
+import os
+
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from src.hybrid_inference import inspect_image, make_decision
+
+
+# =====================================
+# FASTAPI CONFIGURATION
+# =====================================
 
 app = FastAPI(
     title="IntelliInspect API",
@@ -11,6 +18,10 @@ app = FastAPI(
     version="1.0.0"
 )
 
+
+# =====================================
+# HOME / HEALTH CHECK
+# =====================================
 
 @app.get("/")
 def home():
@@ -20,10 +31,23 @@ def home():
     }
 
 
+@app.get("/health")
+def health_check():
+    return {
+        "status": "healthy",
+        "service": "IntelliInspect API"
+    }
+
+
+# =====================================
+# IMAGE INSPECTION ENDPOINT
+# =====================================
+
 @app.post("/inspect")
 async def inspect_steel_image(file: UploadFile = File(...)):
 
     allowed_extensions = {".jpg", ".jpeg", ".png"}
+
     extension = Path(file.filename or "").suffix.lower()
 
     if extension not in allowed_extensions:
@@ -47,6 +71,7 @@ async def inspect_steel_image(file: UploadFile = File(...)):
             suffix=extension,
             delete=False
         ) as temp_file:
+
             temp_file.write(image_bytes)
             temp_path = temp_file.name
 
@@ -88,3 +113,20 @@ async def inspect_steel_image(file: UploadFile = File(...)):
     finally:
         if temp_path and Path(temp_path).exists():
             Path(temp_path).unlink()
+
+        await file.close()
+
+
+# =====================================
+# RENDER SERVER CONFIGURATION
+# =====================================
+
+if __name__ == "__main__":
+
+    import uvicorn
+
+    uvicorn.run(
+        app,
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 10000))
+    )

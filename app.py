@@ -4,10 +4,19 @@ import requests
 import numpy as np
 import matplotlib.pyplot as plt
 import cv2
+import os
 
 from PIL import Image
-from io import BytesIO
 from matplotlib.patches import Rectangle
+
+# =====================================
+# API CONFIGURATION
+# =====================================
+
+API_URL = os.getenv(
+    "API_URL",
+    "http://127.0.0.1:8000"
+).rstrip("/")
 
 
 # =====================================
@@ -88,7 +97,7 @@ if uploaded_file is not None:
 
             try:
                 response = requests.post(
-                    "http://127.0.0.1:8000/inspect",
+                    f"{API_URL}/inspect",
                     files={
                         "file": (
                             uploaded_file.name,
@@ -253,7 +262,6 @@ if uploaded_file is not None:
                 st.write(
                     f"Anomaly Score: **{anomaly_score:.4f}**"
                 )
-
 
             except requests.exceptions.RequestException as error:
 
