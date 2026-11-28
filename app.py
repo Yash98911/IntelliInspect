@@ -254,11 +254,6 @@ if uploaded_file is not None:
                     f"Anomaly Score: **{anomaly_score:.4f}**"
                 )
 
-                st.warning(
-                    "PatchCore is experimental. Its anomaly score "
-                    "should not be treated as a calibrated probability "
-                    "or an independently confirmed defect."
-                )
 
             except requests.exceptions.RequestException as error:
 
