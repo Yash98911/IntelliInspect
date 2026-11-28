@@ -1,0 +1,35 @@
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Dataset archives
+*.zip
+
+# Temporary files
+*.tmp
+*.log
+temp/
+
+# Environment variables
+.env
+
+# IDE
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Dataset files (keep locally, don't upload to GitHub)
+data/raw/
+data/processed/

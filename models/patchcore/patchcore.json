@@ -1,0 +1,18 @@
+{
+    "model": "PatchCore",
+    "backbone": "resnet18",
+    "layers": [
+        "layer2"
+    ],
+    "image_size": [
+        64,
+        400
+    ],
+    "coreset_sampling_ratio": 0.001,
+    "memory_bank_shape": [
+        1652,
+        128
+    ],
+    "validation_threshold": 0.500000536441803,
+    "anomalib_version": "2.7.1"
+}
