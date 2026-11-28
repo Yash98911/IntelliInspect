@@ -18,9 +18,9 @@ streamlit = None
 
 try:
     # Wait for backend to become ready
-    for attempt in range(60):
+    for attempt in range(180):
         if api.poll() is not None:
-            raise RuntimeError("FastAPI backend failed to start.")
+            raise RuntimeError("FastAPI startup timed out after 180 seconds.")
 
         try:
             with urlopen("http://127.0.0.1:8000/health", timeout=2):
